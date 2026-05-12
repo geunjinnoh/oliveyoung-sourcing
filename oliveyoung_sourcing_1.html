@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>올리브영 소싱 자동화</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 32px 16px;
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+
+  .header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+  .header-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; color: #f1f5f9; }
+  .header p { font-size: 13px; color: #64748b; margin-top: 2px; }
+  .divider { height: 1px; background: linear-gradient(90deg, #6366f1, transparent); margin-bottom: 24px; }
+
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 11px; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+
+  input[type="text"], input[type="number"] {
+    width: 100%; background: #0f172a;
+    border: 1px solid #334155; border-radius: 8px;
+    padding: 10px 14px; color: #e2e8f0;
+    font-size: 13px; outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: #6366f1; }
+  input::placeholder { color: #475569; }
+
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+
+  button {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none; border-radius: 8px;
+    padding: 10px 18px; color: white;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    white-space: nowrap; transition: opacity 0.15s, transform 0.15s;
+  }
+  button:hover { opacity: 0.9; transform: translateY(-1px); }
+  button:disabled { background: #334155; cursor: not-allowed; transform: none; opacity: 1; }
+  .btn-google {
+    background: linear-gradient(135deg, #4285f4, #34a853);
+  }
+  .btn-sm {
+    padding: 8px 14px; font-size: 12px;
+  }
+  .btn-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+  .auth-status { font-size: 12px; color: #64748b; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+  .dot.ok { background: #4ade80; }
+
+  .log-box {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 10px; padding: 14px 16px;
+    font-family: 'Consolas', monospace; font-size: 12px;
+    line-height: 1.9; display: none; margin-bottom: 16px;
+    max-height: 200px; overflow-y: auto;
+  }
+  .log-ok { color: #4ade80; }
+  .log-err { color: #f87171; }
+  .log-info { color: #94a3b8; }
+
+  .result-card {
+    background: #1e293b; border: 1px solid #6366f1;
+    border-radius: 14px; padding: 18px 20px;
+    margin-bottom: 16px; display: none;
+  }
+  .result-title { font-size: 11px; color: #6366f1; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat { background: #0f172a; border-radius: 8px; padding: 10px 14px; }
+  .stat-label { font-size: 11px; color: #64748b; margin-bottom: 4px; }
+  .stat-value { font-size: 18px; font-weight: 700; color: #a78bfa; }
+
+  .file-list { border-top: 1px solid #334155; padding-top: 12px; }
+  .file-list-title { font-size: 11px; color: #94a3b8; margin-bottom: 8px; }
+  .file-item { font-size: 12px; color: #64748b; line-height: 2; display: flex; align-items: center; gap: 8px; }
+  .file-item code { color: #a78bfa; background: #0f172a; padding: 1px 7px; border-radius: 4px; font-size: 11px; }
+
+  .sku-list { margin-bottom: 12px; }
+  .sku-item {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; padding: 5px 0;
+    border-bottom: 1px solid #1e293b; color: #94a3b8;
+  }
+  .sku-badge {
+    background: #1e293b; border: 1px solid #6366f1;
+    color: #a78bfa; padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .sku-price { color: #e2e8f0; font-weight: 600; }
+
+  .detail-box {
+    background: #1e293b; border: 1px solid #22c55e;
+    border-radius: 14px; padding: 18px 20px; display: none;
+  }
+  .detail-title { font-size: 11px; color: #22c55e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+  .spinner { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .tip {
+    background: #0f172a; border-left: 3px solid #6366f1;
+    border-radius: 0 8px 8px 0; padding: 10px 14px;
+    font-size: 12px; color: #94a3b8; margin-top: 10px; line-height: 1.6;
+  }
+
+  .logout-btn {
+    background: none; border: none; color: #475569;
+    font-size: 11px; cursor: pointer; padding: 0; margin-left: 8px;
+    transform: none;
+  }
+  .logout-btn:hover { color: #94a3b8; transform: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-icon">🛒</div>
+    <div>
+      <h1>올리브영 소싱 자동화</h1>
+      <p>MARGIN · Collection 시트 자동 입력</p>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <!-- Google 인증 -->
+  <div class="card">
+    <div class="card-title">🔐 Google Sheets 인증</div>
+    <div class="row">
+      <input type="text" id="clientId" placeholder="Google OAuth Client ID (처음 한번만 입력)" />
+      <button class="btn-google" onclick="doAuth()">Google 로그인</button>
+    </div>
+    <div class="auth-status" id="authStatus">
+      <div class="dot" id="authDot"></div>
+      <span id="authText">인증 전</span>
+      <button class="logout-btn" id="logoutBtn" onclick="doLogout()" style="display:none;">로그아웃</button>
+    </div>
+    <div class="tip">
+      💡 Google Cloud Console → OAuth 2.0 클라이언트 ID 생성 후 입력<br>
+      리다이렉트 URI: <code style="color:#a78bfa;">http://localhost</code> 또는 파일을 열고있는 주소
+    </div>
+  </div>
+
+  <!-- URL 입력 -->
+  <div class="card">
+    <div class="card-title">🔗 올리브영 상품 URL</div>
+    <div class="row">
+      <input type="text" id="oliveUrl"
+        placeholder="https://global.oliveyoung.com/product/detail?prdtNo=..."
+        onkeydown="if(event.key==='Enter') runSourcing()" />
+      <button id="runBtn" onclick="runSourcing()">실행 →</button>
+    </div>
+  </div>
+
+  <!-- 로그 -->
+  <div class="log-box" id="logBox"></div>
+
+  <!-- 결과 -->
+  <div class="result-card" id="resultCard">
+    <div class="result-title">✅ 입력 완료</div>
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-label">PSKU</div>
+        <div class="stat-value" id="resPsku">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">환율 (USD/KRW)</div>
+        <div class="stat-value" id="resRate">—</div>
+      </div>
+    </div>
+    <div class="sku-list" id="skuList"></div>
+    <div class="file-list">
+      <div class="file-list-title">📁 이미지 파일명 규칙</div>
+      <div id="fileNames"></div>
+    </div>
+  </div>
+
+  <!-- 디테일 사진 수 -->
+  <div class="detail-box" id="detailBox">
+    <div class="detail-title">📸 디테일 사진 수 입력</div>
+    <div class="row" style="align-items:center;">
+      <input type="number" id="detailCount" placeholder="사진 수" style="width:120px;flex:none;text-align:center;" />
+      <button class="btn-green btn-sm" onclick="setDetailIndex()">입력</button>
+      <span id="detailTarget" style="font-size:12px;color:#64748b;"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SHEET_ID = "1HQRHGkUuiM9Tv7huoN5mdiiGyyRM6Rer8xLZI6EaNzc";
+let gToken = localStorage.getItem("olive_gtoken") || "";
+let pendingCollRow = null;
+
+// 페이지 로드 시 토큰 확인
+window.onload = () => {
+  const saved = localStorage.getItem("olive_clientid");
+  if (saved) document.getElementById("clientId").value = saved;
+
+  // OAuth 리다이렉트 후 토큰 파싱
+  const hash = window.location.hash;
+  if (hash.includes("access_token")) {
+    const p = new URLSearchParams(hash.slice(1));
+    const t = p.get("access_token");
+    if (t) {
+      gToken = t;
+      localStorage.setItem("olive_gtoken", t);
+      window.location.hash = "";
+      setAuthOk();
+    }
+  }
+
+  if (gToken) setAuthOk();
+};
+
+function setAuthOk() {
+  document.getElementById("authDot").classList.add("ok");
+  document.getElementById("authText").textContent = "인증 완료";
+  document.getElementById("logoutBtn").style.display = "inline";
+}
+
+function doLogout() {
+  gToken = "";
+  localStorage.removeItem("olive_gtoken");
+  document.getElementById("authDot").classList.remove("ok");
+  document.getElementById("authText").textContent = "인증 전";
+  document.getElementById("logoutBtn").style.display = "none";
+}
+
+function doAuth() {
+  const cid = document.getElementById("clientId").value.trim();
+  if (!cid) { alert("Client ID를 입력해주세요."); return; }
+  localStorage.setItem("olive_clientid", cid);
+  const scope = encodeURIComponent("https://www.googleapis.com/auth/spreadsheets");
+  const redirect = encodeURIComponent(window.location.href.split("#")[0]);
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${cid}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=consent`;
+  window.location.href = url;
+}
+
+function log(msg, type = "info") {
+  const box = document.getElementById("logBox");
+  box.style.display = "block";
+  const cls = type === "ok" ? "log-ok" : type === "err" ? "log-err" : "log-info";
+  const prefix = type === "ok" ? "✓" : type === "err" ? "✗" : "·";
+  box.innerHTML += `<div class="${cls}">${prefix} ${msg}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sheetGet(range) {
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(range)}`,
+    { headers: { Authorization: `Bearer ${gToken}` } });
+  if (!r.ok) throw new Error("시트 읽기 실패 (토큰 만료 여부 확인)");
+  return r.json();
+}
+
+async function sheetPut(range, values) {
+  const r = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
+    {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${gToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ values })
+    }
+  );
+  if (!r.ok) throw new Error("시트 쓰기 실패");
+}
+
+async function getRate() {
+  const r = await fetch("https://api.exchangerate-api.com/v4/latest/USD");
+  if (!r.ok) throw new Error("환율 API 실패");
+  const d = await r.json();
+  return Math.round(d.rates.KRW);
+}
+
+async function scrapeProduct(url) {
+  const prdtMatch = url.match(/prdtNo=([A-Z0-9]+)/);
+  if (!prdtMatch) throw new Error("URL에서 prdtNo를 찾을 수 없습니다");
+
+  const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+  const r = await fetch(proxy);
+  if (!r.ok) throw new Error("페이지 로딩 실패");
+  const d = await r.json();
+  const html = d.contents;
+
+  // 상품명
+  const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/);
+  const rawTitle = titleMatch ? titleMatch[1].replace(/\s*\|\s*OLIVE YOUNG.*$/i, "").trim() : "";
+  if (!rawTitle) throw new Error("상품명을 찾을 수 없습니다");
+
+  // 브랜드
+  const brandPatterns = [
+    /"brand"\s*:\s*"([^"]+)"/,
+    /class="brand[^"]*"[^>]*>([^<]+)</,
+    /"brandNm"\s*:\s*"([^"]+)"/
+  ];
+  let brand = "";
+  for (const p of brandPatterns) {
+    const m = html.match(p);
+    if (m) { brand = m[1].trim(); break; }
+  }
+
+  // 옵션 & 가격
+  const optNames = [...html.matchAll(/"prdtOptNm"\s*:\s*"([^"]+)"/g)].map(m => m[1]);
+  const optPrices = [...html.matchAll(/"salePrc"\s*:\s*([\d]+)/g)].map(m => parseInt(m[1]));
+
+  // USD 가격 fallback
+  const usdPrices = [...html.matchAll(/US\$\s*([\d.]+)/g)]
+    .map(m => parseFloat(m[1])).filter(p => p > 1);
+  const uniqueUSD = [...new Set(usdPrices)].sort((a,b) => a-b);
+
+  let options = [];
+  if (optNames.length > 0 && optPrices.length > 0) {
+    for (let i = 0; i < Math.min(optNames.length, optPrices.length); i++) {
+      options.push({ name: optNames[i], priceUSD: optPrices[i] / 100 });
+    }
+  } else if (uniqueUSD.length > 0) {
+    if (uniqueUSD.length > 1) {
+      uniqueUSD.forEach(p => options.push({ name: "", priceUSD: p }));
+    } else {
+      options = [{ name: "", priceUSD: uniqueUSD[0] }];
+    }
+  }
+
+  if (options.length === 0) throw new Error("가격 정보를 찾을 수 없습니다");
+
+  return { rawTitle, brand, options, url };
+}
+
+async function getLastNums() {
+  const [mg, cl] = await Promise.all([sheetGet("MARGIN!C:C"), sheetGet("Collection!D:D")]);
+  const mgRows = mg.values || [];
+  const clRows = cl.values || [];
+
+  let lastBT = 0;
+  mgRows.forEach(r => {
+    if (r[0] && /^BT\d+$/.test(r[0])) {
+      const n = parseInt(r[0].slice(2));
+      if (n > lastBT) lastBT = n;
+    }
+  });
+
+  let lastA = 0;
+  clRows.forEach(r => {
+    if (r[0] && /^A\d+$/.test(r[0])) {
+      const n = parseInt(r[0].slice(1));
+      if (n > lastA) lastA = n;
+    }
+  });
+
+  return { lastBT, lastA, mgLen: mgRows.length, clLen: clRows.length };
+}
+
+function toKor(eng) {
+  const map = {
+    "toner pad": "토너패드", "cleansing toner": "클렌징토너",
+    "pad": "패드", "double pack": "더블팩", "pack": "팩",
+    "cleansing": "클렌징", "serum": "세럼", "cream": "크림",
+    "mask": "마스크", "foam": "폼", "lotion": "로션",
+    "essence": "에센스", "sunscreen": "선크림", "gel": "젤",
+    "toner": "토너", "ampoule": "앰플", "mist": "미스트"
+  };
+  let kor = eng.toLowerCase();
+  Object.entries(map).forEach(([k, v]) => {
+    kor = kor.replace(new RegExp(k, "gi"), v);
+  });
+  return kor.charAt(0).toUpperCase() + kor.slice(1);
+}
+
+function makeEbayTitle(rawTitle, brand) {
+  let t = `${brand} ${rawTitle} K-Beauty Korean Skincare`.trim();
+  if (t.length > 80) t = t.slice(0, 77) + "...";
+  return t;
+}
+
+async function runSourcing() {
+  const url = document.getElementById("oliveUrl").value.trim();
+  if (!url) { alert("URL을 입력해주세요."); return; }
+  if (!gToken) { alert("먼저 Google 인증을 해주세요."); return; }
+
+  document.getElementById("logBox").innerHTML = "";
+  document.getElementById("logBox").style.display = "none";
+  document.getElementById("resultCard").style.display = "none";
+  document.getElementById("detailBox").style.display = "none";
+  document.getElementById("runBtn").disabled = true;
+  document.getElementById("runBtn").innerHTML = '<span class="spinner">⚙</span> 처리 중...';
+
+  try {
+    log("올리브영 상품 정보 파싱 중...");
+    const product = await scrapeProduct(url);
+    log(`상품명: ${product.rawTitle}`, "ok");
+    log(`브랜드: ${product.brand || "(확인 필요)"}`, "ok");
+    log(`옵션 ${product.options.length}개 발견`, "ok");
+
+    log("환율 조회 중...");
+    const rate = await getRate();
+    log(`USD/KRW: ${rate.toLocaleString()}원`, "ok");
+
+    log("시트 현황 조회 중...");
+    const { lastBT, lastA, mgLen, clLen } = await getLastNums();
+    const psku = `A${String(lastA + 1).padStart(4, "0")}`;
+    log(`다음 번호: BT${String(lastBT+1).padStart(4,"0")} / ${psku}`, "ok");
+
+    log("시트에 데이터 입력 중...");
+    const korName = toKor(product.rawTitle);
+    const ebayTitle = makeEbayTitle(product.rawTitle, product.brand);
+    const mgStart = mgLen + 1;
+    const clStart = clLen + 1;
+
+    const rows = product.options.map((opt, i) => ({
+      sku: `BT${String(lastBT + 1 + i).padStart(4, "0")}`,
+      option: opt.name,
+      priceUSD: opt.priceUSD,
+      priceKRW: Math.round(opt.priceUSD * rate / 10) * 10
+    }));
+
+    const mgValues = rows.map(r =>
+      [r.sku, `=HYPERLINK("${url}","${korName}")`, product.brand, product.rawTitle, r.option, r.priceKRW]
+    );
+    const clValues = rows.map((r, i) =>
+      [psku, ebayTitle, r.sku, i === 0 ? "" : "0"]
+    );
+
+    await sheetPut(`MARGIN!C${mgStart}:H${mgStart + rows.length - 1}`, mgValues);
+    await sheetPut(`Collection!D${clStart}:G${clStart + rows.length - 1}`, clValues);
+
+    log(`MARGIN ${mgStart}~${mgStart + rows.length - 1}행 입력 완료`, "ok");
+    log(`Collection ${clStart}~${clStart + rows.length - 1}행 입력 완료`, "ok");
+
+    pendingCollRow = clStart;
+
+    // 결과 표시
+    document.getElementById("resPsku").textContent = psku;
+    document.getElementById("resRate").textContent = rate.toLocaleString() + "원";
+
+    const skuHtml = rows.map(r => `
+      <div class="sku-item">
+        <span class="sku-badge">${r.sku}</span>
+        <span class="sku-price">${r.priceKRW.toLocaleString()}원</span>
+        <span>${r.option || "(옵션 없음)"}</span>
+      </div>`).join("");
+    document.getElementById("skuList").innerHTML = skuHtml;
+
+    const fileHtml = [
+      `<div class="file-item">🖼 메인: <code>${psku}_C_OH.jpg</code></div>`,
+      ...rows.map(r => `<div class="file-item">🏷 ${r.option || "대표"}: <code>${r.sku}.jpg</code></div>`),
+      `<div class="file-item">📄 디테일: <code>${psku}_D1.jpg, ${psku}_D2.jpg ...</code></div>`
+    ].join("");
+    document.getElementById("fileNames").innerHTML = fileHtml;
+
+    document.getElementById("resultCard").style.display = "block";
+    document.getElementById("detailBox").style.display = "block";
+    document.getElementById("detailTarget").textContent = `→ Collection G${clStart}에 입력됩니다`;
+    document.getElementById("oliveUrl").value = "";
+
+  } catch(e) {
+    log(`오류: ${e.message}`, "err");
+  }
+
+  document.getElementById("runBtn").disabled = false;
+  document.getElementById("runBtn").textContent = "실행 →";
+}
+
+async function setDetailIndex() {
+  const val = parseInt(document.getElementById("detailCount").value);
+  if (isNaN(val) || val < 0) { alert("올바른 숫자를 입력해주세요."); return; }
+  if (!pendingCollRow) return;
+  try {
+    await sheetPut(`Collection!G${pendingCollRow}`, [[val]]);
+    log(`INDEX(${val}) → Collection G${pendingCollRow} 입력 완료`, "ok");
+    document.getElementById("detailBox").style.display = "none";
+    document.getElementById("detailCount").value = "";
+    pendingCollRow = null;
+  } catch(e) {
+    log(`INDEX 입력 오류: ${e.message}`, "err");
+  }
+}
+</script>
+</body>
+</html>
